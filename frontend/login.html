@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Campus TC Approval System</title>
+    <script src="lib/react.production.min.js"></script>
+    <script src="lib/react-dom.production.min.js"></script>
+    <script src="lib/babel.min.js"></script>
+    <script src="lib/tailwindcss.min.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <link href="lib/lucide.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                        }
+                    },
+                    keyframes: {
+                        'fade-in-up': {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        'fade-in': {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        'slide-in-right': {
+                            '0%': { opacity: '0', transform: 'translateX(30px)' },
+                            '100%': { opacity: '1', transform: 'translateX(0)' },
+                        },
+                    },
+                    animation: {
+                        'fade-in-up': 'fade-in-up 0.6s ease-out',
+                        'fade-in': 'fade-in 0.4s ease-out',
+                        'slide-in-right': 'slide-in-right 0.5s ease-out',
+                    }
+                }
+            }
+        }
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+    <style type="text/tailwindcss">
+    @layer components {
+        .btn { @apply px-4 py-2 rounded-lg font-medium transition-colors duration-200 flex items-center justify-center gap-2; }
+        .btn-primary { @apply bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm hover:shadow-md dark:bg-indigo-500 dark:hover:bg-indigo-600; }
+        .input-field { @apply w-full px-4 py-3 rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition-all dark:bg-slate-800 dark:border-slate-700 dark:text-white dark:focus:ring-indigo-900; }
+    }
+    </style>
+    <script>
+    // Use the correct Google OAuth Client ID configured for localhost
+    // Configured for: http://localhost:8000 with redirect to login.html
+    window.GOOGLE_CLIENT_ID = "62318803568-hrmc0kolve3t945akc5bai9mp9k791h5.apps.googleusercontent.com";
+</script>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 min-h-screen transition-colors duration-300">
+    <div id="root"></div>
+    <script src="utils/dataManager.js"></script>
+    <script type="text/babel" src="utils/themeManager.js"></script>
+    <script type="text/babel" src="components/ThemeToggle.js"></script>
+    <script type="text/babel" src="login-app.js"></script>
+</body>
+</html>

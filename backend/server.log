@@ -1,0 +1,61 @@
+nohup: ignoring input
+Ignoring invalid configuration option passed to Connection: keepAliveInitialDelayMs. This is currently a warning, but in future versions of MySQL2, an error will be thrown if you pass an invalid configuration option to a Connection
+✓ MySQL connected to database: campus_tc
+✓ Seeded faculty account: Dr. Alan Thompson (alan.t@univ.edu)
+✓ Seeded faculty account: Dr. Sarah Wilson (sarah.wilson@univ.edu)
+✓ Seeded faculty account: Dr. James Patel (james.patel@univ.edu)
+✓ Seeded faculty account: Dr. Monica Sharma (monica.sharma@univ.edu)
+✓ Seeded faculty account: Dr. Robert Chen (robert.chen@univ.edu)
+✓ Seeded student account: Alex Kumar (alex@univ.edu)
+✓ Seeded faculty records to database
+✓ Seeded student records to database
+
+📚 Faculty & Student Accounts Ready:
+   Faculty credentials (password: "password"):
+   - Dr. Sarah Wilson: sarah.wilson@univ.edu
+   - Dr. Alan Thompson: alan.t@univ.edu
+   - Dr. James Patel: james.patel@univ.edu
+   - Dr. Monica Sharma: monica.sharma@univ.edu
+   - Dr. Robert Chen: robert.chen@univ.edu
+
+   Student credentials (password: "password"):
+   - Alex Kumar: alex@univ.edu
+
+API running on http://localhost:5000
+Authentication: JWT enabled with bcrypt password hashing
+Using Ethereal test email account for development
+[FORGOT_PASSWORD] Request received with email: alex@univ.edu
+Error setting password reset token: Unknown column 'password_reset_token' in 'field list'
+[FORGOT_PASSWORD] Service result: { success: false, error: 'Failed to process password reset request' }
+[0mPOST /api/auth/forgot-password [33m400[0m 11.708 ms - 81[0m
+[FORGOT_PASSWORD] Request received with email: alex@univ.edu
+Preview URL: https://ethereal.email/message/acvVOeX00MnBg0V3acvVbuHwJ1INTEIHAAAAAbBc0Nyg52cmSazbckW4DYA
+[FORGOT_PASSWORD] Service result: {
+  success: true,
+  message: 'If an account exists with that email, you will receive a password reset link shortly.',
+  isDevelopment: undefined,
+  emailMessage: undefined
+}
+[0mPOST /api/auth/forgot-password [32m200[0m 7618.316 ms - 127[0m
+[FORGOT_PASSWORD] Request received with email: alex@univ.edu
+Preview URL: https://ethereal.email/message/acvVOeX00MnBg0V3acvVenNp7fHIQQzjAAAAAoL5Ey-.AkGOhIiRDdJVT5M
+[FORGOT_PASSWORD] Service result: {
+  success: true,
+  message: 'If an account exists with that email, you will receive a password reset link shortly.',
+  isDevelopment: undefined,
+  emailMessage: undefined
+}
+[0mPOST /api/auth/forgot-password [32m200[0m 6496.681 ms - 127[0m
+[FORGOT_PASSWORD] Request received with email: alex@univ.edu
+Preview URL: https://ethereal.email/message/acvVOeX00MnBg0V3acvViEI3YJ8Vd9A5AAAAA0G4tpPJVdEQmnYWDB1Myp8
+[FORGOT_PASSWORD] Service result: {
+  success: true,
+  message: 'If an account exists with that email, you will receive a password reset link shortly.',
+  isDevelopment: undefined,
+  emailMessage: undefined
+}
+[0mPOST /api/auth/forgot-password [32m200[0m 6319.403 ms - 127[0m
+[0mPOST /api/auth/reset-password [33m400[0m 1.502 ms - 65[0m
+[0mPOST /api/auth/reset-password [33m400[0m 0.707 ms - 65[0m
+[0mPOST /api/auth/reset-password [32m200[0m 72.432 ms - 195[0m
+[0mPOST /api/auth/login [32m200[0m 92.647 ms - 442[0m

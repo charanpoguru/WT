@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Campus TC Approval System</title>
+    <script src="lib/react.production.min.js"></script>
+    <script src="lib/react-dom.production.min.js"></script>
+    <script src="lib/babel.min.js"></script>
+    <script src="lib/tailwindcss.min.js"></script>
+    <link href="lib/lucide.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+    <style type="text/tailwindcss">
+    @layer components {
+        .btn { @apply px-4 py-2 rounded-lg font-medium transition-colors duration-200 flex items-center justify-center gap-2; }
+        .btn-primary { @apply bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm dark:bg-indigo-500 dark:hover:bg-indigo-600; }
+        .btn-outline { @apply border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700; }
+        .card { @apply bg-white rounded-xl border border-slate-200 shadow-sm dark:bg-slate-800 dark:border-slate-700; }
+        .input-field { @apply w-full px-4 py-2 rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition-all dark:bg-slate-900 dark:border-slate-700 dark:text-white dark:focus:ring-indigo-900; }
+        .badge { @apply px-2.5 py-0.5 rounded-full text-xs font-medium inline-flex items-center gap-1; }
+    }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased dark:bg-slate-900 dark:text-slate-100 transition-colors duration-300">
+    <div id="root"></div>
+    <script src="utils/dataManager.js"></script>
+    <script type="text/babel" src="utils/themeManager.js"></script>
+    <script type="text/babel" src="components/ThemeToggle.js"></script>
+    <script type="text/babel" src="components/StatCard.js"></script>
+    <script type="text/babel" src="components/Sidebar.js"></script>
+    <script type="text/babel" src="components/RequestCard.js"></script>
+    <script type="text/babel" src="components/ApprovalProgress.js"></script>
+    <script type="text/babel" src="components/DocumentCard.js"></script>
+    <script type="text/babel" src="student-app.js"></script>
+</body>
+</html>
