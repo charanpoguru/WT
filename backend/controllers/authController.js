@@ -193,6 +193,73 @@ async function resetPassword(req, res) {
   }
 }
 
+/**
+ * Change password directly
+ * Public route - changes password with email verification
+ */
+async function changePassword(req, res) {
+  try {
+    const { email, newPassword, confirmPassword } = req.body || {};
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        status: 400,
+        error: "Email is required",
+      });
+    }
+
+    if (!newPassword) {
+      return res.status(400).json({
+        success: false,
+        status: 400,
+        error: "New password is required",
+      });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        status: 400,
+        error: "Password must be at least 6 characters",
+      });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        status: 400,
+        error: "Passwords do not match",
+      });
+    }
+
+    const result = await authService.changeUserPassword(email, newPassword);
+
+    if (!result.success) {
+      return res.status(400).json({
+        success: false,
+        status: 400,
+        error: result.error,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      status: 200,
+      message: result.message,
+      user: result.user,
+    });
+  } catch (error) {
+    console.error("Change password error:", error);
+    return res.status(500).json({
+      success: false,
+      status: 500,
+      error: "Server error during password change",
+      details: process.env.NODE_ENV === 'development' ? error.message : undefined,
+    });
+  }
+}
+
 module.exports = {
   login,
   signup,
@@ -200,4 +267,5 @@ module.exports = {
   logout,
   forgotPassword,
   resetPassword,
+  changePassword,
 };

@@ -214,11 +214,26 @@ async function getStudentByUserId(user_id) {
 
   try {
     const [rows] = await pool.query(`
-      SELECT s.*, u.name, u.email, u.phone, u.status
+      SELECT s.id, s.user_id, s.department, s.year, s.registration_number, s.phone, 
+             s.date_of_birth, s.blood_group, s.nationality, s.father_name, s.mother_name, s.address,
+             s.created_at, s.updated_at,
+             u.name, u.email, u.status
       FROM students s
       JOIN users u ON s.user_id = u.id
       WHERE s.user_id = ?
     `, [user_id]);
+    
+    if (rows[0]) {
+      console.log("[DB] getStudentByUserId result:", {
+        id: rows[0].id,
+        user_id: rows[0].user_id,
+        name: rows[0].name,
+        email: rows[0].email,
+        registration_number: rows[0].registration_number,
+        year: rows[0].year
+      });
+    }
+    
     return rows[0] || null;
   } catch (err) {
     console.error("Error fetching student by user_id:", err.message);
@@ -275,17 +290,29 @@ async function updateStudent(id, updates) {
   const setClause = fields.map(f => `${f} = ?`).join(", ");
 
   try {
+    console.log("[DB] Attempting to update student:", { id, fields, values });
     const [result] = await pool.query(
       `UPDATE students SET ${setClause}, updated_at = NOW() WHERE id = ?`,
       [...values, id]
     );
-    console.log("[DB] updateStudent result:", { id, affectedRows: result.affectedRows, changedRows: result.changedRows });
-    if (result.affectedRows === 0) {
+    console.log("[DB] updateStudent result:", { id, affectedRows: result.affectedRows, changedRows: result.changedRows, fieldCount: result.fieldCount });
+    
+    // Even if affectedRows is 0, fetch the record to verify it exists
+    const updated = await getStudentById(id);
+    if (!updated) {
+      console.error("[DB] Student record not found after update attempt:", id);
       return null;
     }
-    return getStudentById(id);
+    
+    console.log("[DB] Fetched updated student record:", { 
+      id: updated.id, 
+      user_id: updated.user_id,
+      registration_number: updated.registration_number,
+      year: updated.year
+    });
+    return updated;
   } catch (err) {
-    console.error("Error updating student:", err.message);
+    console.error("Error updating student:", err.message, err.code);
     return null;
   }
 }

@@ -206,6 +206,7 @@ async function getRequestsByStatus(status) {
   try {
     const [rows] = await pool.query(`
       SELECT tr.*, s.id as student_id, u.name as student_name,
+             s.registration_number, s.department as student_department, s.year as student_year,
              f.id as faculty_id, fu.name as faculty_name
       FROM tc_requests tr
       LEFT JOIN students s ON tr.student_id = s.id
@@ -262,7 +263,8 @@ async function getFacultyPendingRequests(facultyId) {
 
   try {
     const [rows] = await pool.query(`
-      SELECT tr.*, s.id as student_id, u.name as student_name
+      SELECT tr.*, s.id as student_id, u.name as student_name,
+             s.registration_number, s.department as student_department, s.year as student_year
       FROM tc_requests tr
       LEFT JOIN students s ON tr.student_id = s.id
       LEFT JOIN users u ON s.user_id = u.id

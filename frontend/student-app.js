@@ -529,17 +529,19 @@ function StudentApp() {
                                         </div>
                                     ) : (
                                         <div className="divide-y divide-slate-100 dark:divide-slate-700">
-                                            {myRequests.slice(0, 5).map(req => (
+                                            {myRequests.slice(0, 5).map(req => {
+                                                const statusLower = (req.status || '').toLowerCase();
+                                                return (
                                                 <div key={req.id} className="p-4 hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors flex items-center justify-between group">
                                                     <div className="flex items-center gap-4 flex-1">
                                                         <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-white ${
-                                                            req.status === 'Approved' ? 'bg-green-500 dark:bg-green-600' :
-                                                            req.status === 'Rejected' ? 'bg-red-500 dark:bg-red-600' :
+                                                            statusLower === 'approved' ? 'bg-green-500 dark:bg-green-600' :
+                                                            statusLower === 'rejected' ? 'bg-red-500 dark:bg-red-600' :
                                                             'bg-amber-500 dark:bg-amber-600'
                                                         }`}>
                                                             <div className={
-                                                                req.status === 'Approved' ? 'icon-check text-lg' :
-                                                                req.status === 'Rejected' ? 'icon-x text-lg' : 'icon-clock text-lg'
+                                                                statusLower === 'approved' ? 'icon-check text-lg' :
+                                                                statusLower === 'rejected' ? 'icon-x text-lg' : 'icon-clock text-lg'
                                                             }></div>
                                                         </div>
                                                         <div className="flex-1">
@@ -549,8 +551,8 @@ function StudentApp() {
                                                     </div>
                                                     <div className="text-right">
                                                         <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide ${
-                                                            req.status === 'Approved' ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400' :
-                                                            req.status === 'Rejected' ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400' :
+                                                            statusLower === 'approved' ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400' :
+                                                            statusLower === 'rejected' ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400' :
                                                             'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400'
                                                         }`}>
                                                             {req.status}
@@ -558,7 +560,8 @@ function StudentApp() {
                                                         <div className="text-xs text-slate-400 dark:text-slate-500 mt-1">{req.createdAt}</div>
                                                     </div>
                                                 </div>
-                                            ))}
+                                            );
+                                            })}
                                         </div>
                                     )}
                                 </div>
@@ -570,11 +573,11 @@ function StudentApp() {
                                         <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 uppercase font-medium">Total</p>
                                     </div>
                                     <div className="card p-4 text-center">
-                                        <div className="text-3xl font-bold text-yellow-600 dark:text-yellow-400">{myRequests.filter(r => r.status === 'Pending').length}</div>
+                                        <div className="text-3xl font-bold text-yellow-600 dark:text-yellow-400">{myRequests.filter(r => (r.status || '').toLowerCase() === 'pending').length}</div>
                                         <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 uppercase font-medium">Pending</p>
                                     </div>
                                     <div className="card p-4 text-center">
-                                        <div className="text-3xl font-bold text-green-600 dark:text-green-400">{myRequests.filter(r => r.status === 'Approved').length}</div>
+                                        <div className="text-3xl font-bold text-green-600 dark:text-green-400">{myRequests.filter(r => (r.status || '').toLowerCase() === 'approved').length}</div>
                                         <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 uppercase font-medium">Approved</p>
                                     </div>
                                 </div>
@@ -680,10 +683,19 @@ function StudentApp() {
                         
                         <div className="grid md:grid-cols-2 gap-4">
                             {faculty.map(facMember => {
-                                // Check for different request statuses
-                                const pendingReq = myRequests.find(r => r.facultyId === facMember.id && r.status === 'Pending');
-                                const approvedReq = myRequests.find(r => r.facultyId === facMember.id && r.status === 'Approved');
-                                const rejectedReq = myRequests.find(r => r.facultyId === facMember.id && r.status === 'Rejected');
+                                // Check for different request statuses (case-insensitive)
+                                const pendingReq = myRequests.find(r => 
+                                    r.facultyId === facMember.id && 
+                                    (r.status === 'Pending' || r.status === 'PENDING' || r.status === 'pending')
+                                );
+                                const approvedReq = myRequests.find(r => 
+                                    r.facultyId === facMember.id && 
+                                    (r.status === 'Approved' || r.status === 'APPROVED' || r.status === 'approved')
+                                );
+                                const rejectedReq = myRequests.find(r => 
+                                    r.facultyId === facMember.id && 
+                                    (r.status === 'Rejected' || r.status === 'REJECTED' || r.status === 'rejected')
+                                );
                                 const isDisabled = !docStatus.allUploaded || pendingReq || approvedReq;
                                 return (
                                     <div key={facMember.id} className="card p-6 hover:shadow-md transition-all flex flex-col justify-between dark:hover:border-indigo-500/30">
@@ -1237,7 +1249,13 @@ function StudentApp() {
                                         </div>
                                         <div>
                                             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Year</label>
-                                            <input type="text" value={profileData.year} onChange={(e) => setProfileData({...profileData, year: e.target.value})} className="w-full input-field" />
+                                            <select value={profileData.year} onChange={(e) => setProfileData({...profileData, year: e.target.value})} className="w-full input-field">
+                                                <option value="">Select Year</option>
+                                                <option value="1st Year">1st Year</option>
+                                                <option value="2nd Year">2nd Year</option>
+                                                <option value="3rd Year">3rd Year</option>
+                                                <option value="4th Year">4th Year</option>
+                                            </select>
                                         </div>
                                     </div>
                                 </div>

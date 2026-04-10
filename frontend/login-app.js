@@ -9,53 +9,76 @@ function LoginApp() {
 
     React.useEffect(() => {
         // Google OAuth initialization - gracefully fails in demo mode
-        const google = window.google;
-        if (!google || !GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID === "YOUR_GOOGLE_CLIENT_ID") {
-            console.log('Google OAuth not available - using demo email/password login');
-            return;
-        }
-
-        try {
-            google.accounts.id.initialize({
-                client_id: GOOGLE_CLIENT_ID,
-                callback: async (response) => {
-                    try {
-                        setGoogleAuthError(null);
-                        const credential = response.credential;
-                        const payload = JSON.parse(atob(credential.split('.')[1] || ''));
-                        const emailFromGoogle = payload.email;
-                        if (!emailFromGoogle) {
-                            setGoogleAuthError('Google login failed: no email found.');
-                            return;
-                        }
-                        setIsLoading(true);
-                        await loginUser(activeTab, emailFromGoogle, 'password');
-                        if (activeTab === 'student') {
-                            window.location.href = 'student-dashboard.html';
-                        } else {
-                            window.location.href = 'faculty-dashboard.html';
-                        }
-                    } catch (err) {
-                        console.error('Google login failed', err);
-                        setGoogleAuthError('Google login failed. Please try again.');
-                    } finally {
-                        setIsLoading(false);
-                    }
-                },
-            });
-
-            const container = document.getElementById('googleSignInDiv');
-            if (container) {
-                google.accounts.id.renderButton(container, {
-                    theme: 'outline',
-                    size: 'large',
-                    width: '100%',
-                    text: 'signin_with',
-                    locale: 'en'
-                });
+        const initializeGoogle = () => {
+            const google = window.google;
+            if (!google || !GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID === "YOUR_GOOGLE_CLIENT_ID") {
+                console.log('Google OAuth not available - using demo email/password login');
+                return false;
             }
-        } catch (err) {
-            console.error('Failed to initialize Google Auth:', err);
+
+            try {
+                google.accounts.id.initialize({
+                    client_id: GOOGLE_CLIENT_ID,
+                    callback: async (response) => {
+                        try {
+                            setGoogleAuthError(null);
+                            const credential = response.credential;
+                            const payload = JSON.parse(atob(credential.split('.')[1] || ''));
+                            const emailFromGoogle = payload.email;
+                            if (!emailFromGoogle) {
+                                setGoogleAuthError('Google login failed: no email found.');
+                                return;
+                            }
+                            setIsLoading(true);
+                            const user = await loginUser(activeTab, emailFromGoogle, 'password');
+                            // Redirect based on the user's actual role from the backend, not the activeTab
+                            if (user.role === 'faculty') {
+                                window.location.href = 'faculty-dashboard.html';
+                            } else {
+                                window.location.href = 'student-dashboard.html';
+                            }
+                        } catch (err) {
+                            console.error('Google login failed', err);
+                            setGoogleAuthError('Google login failed. Please try again.');
+                        } finally {
+                            setIsLoading(false);
+                        }
+                    },
+                });
+
+                // Render the button
+                const container = document.getElementById('googleSignInDiv');
+                if (container) {
+                    // Clear the container first
+                    container.innerHTML = '';
+                    google.accounts.id.renderButton(container, {
+                        theme: 'outline',
+                        size: 'large',
+                        width: '100%',
+                        text: 'signin_with',
+                        locale: 'en'
+                    });
+                }
+                return true;
+            } catch (err) {
+                console.error('Failed to initialize Google Auth:', err);
+                return false;
+            }
+        };
+
+        // Try to initialize immediately
+        if (!initializeGoogle()) {
+            // If Google isn't ready, retry with a delay
+            let retries = 0;
+            const maxRetries = 10;
+            const retryInterval = setInterval(() => {
+                if (initializeGoogle() || retries >= maxRetries) {
+                    clearInterval(retryInterval);
+                }
+                retries++;
+            }, 200);
+
+            return () => clearInterval(retryInterval);
         }
     }, [activeTab]);
 
@@ -64,15 +87,16 @@ function LoginApp() {
         setIsLoading(true);
 
         try {
-            await loginUser(
+            const user = await loginUser(
                 activeTab,
                 email || (activeTab === 'student' ? 'r220xxx@rguktrkv.ac.in' : 'alan.t@univ.edu'),
                 password || 'password'
             );
-            if (activeTab === 'student') {
-                window.location.href = 'student-dashboard.html';
-            } else {
+            // Redirect based on the user's actual role from the backend, not the activeTab
+            if (user.role === 'faculty') {
                 window.location.href = 'faculty-dashboard.html';
+            } else {
+                window.location.href = 'student-dashboard.html';
             }
         } catch (error) {
             console.error('Login failed', error);
@@ -94,11 +118,12 @@ function LoginApp() {
                 alert('Google login requires a gmail.com address.');
                 return;
             }
-            await loginUser(activeTab, email, 'password');
-            if (activeTab === 'student') {
-                window.location.href = 'student-dashboard.html';
-            } else {
+            const user = await loginUser(activeTab, email, 'password');
+            // Redirect based on the user's actual role from the backend, not the activeTab
+            if (user.role === 'faculty') {
                 window.location.href = 'faculty-dashboard.html';
+            } else {
+                window.location.href = 'student-dashboard.html';
             }
         } catch (error) {
             console.error('Google login failed', error);
@@ -192,7 +217,11 @@ function LoginApp() {
                         <div className="space-y-1.5">
                             <div className="flex justify-between items-center pl-1 pr-1">
                                 <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Password</label>
-                                <a href="forgot-password.html" className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Forgot?</a>
+                                {email && email.trim() ? (
+                                    <a href="change-password.html" className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer transition-colors">Forgot?</a>
+                                ) : (
+                                    <span className="text-xs font-medium text-slate-400 dark:text-slate-500 cursor-not-allowed">Forgot?</span>
+                                )}
                             </div>
                             <div className="relative group">
                                 <div className="absolute left-3.5 top-3.5 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
@@ -236,9 +265,15 @@ function LoginApp() {
 
                         {/* Forgot Password Link */}
                         <div className="text-center mt-4">
-                            <a href="forgot-password.html" className="text-sm text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors font-medium">
-                                Forgot Password?
-                            </a>
+                            {email && email.trim() ? (
+                                <a href="change-password.html" className="text-sm text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors font-medium cursor-pointer">
+                                    Forgot Password?
+                                </a>
+                            ) : (
+                                <span className="text-sm text-slate-400 dark:text-slate-500 cursor-not-allowed">
+                                    Forgot Password?
+                                </span>
+                            )}
                         </div>
                     </form>
 

@@ -7,12 +7,14 @@ function Sidebar({ role = 'student', activePage, onNavigate, mobileOpen, onClose
         { id: 'profile', label: 'My Profile', icon: 'icon-user' },
         { id: 'documents', label: 'Upload Documents', icon: 'icon-file-text' },
         { id: 'request', label: 'Create Request', icon: 'icon-send' },
-        { id: 'history', label: 'Request History', icon: 'icon-history' }
+        { id: 'history', label: 'Request History', icon: 'icon-history' },
+        { id: 'change-password', label: 'Change Password', icon: 'icon-lock', action: 'redirect', url: 'forgot-password.html' }
     ] : [
         { id: 'dashboard', label: 'Dashboard', icon: 'icon-layout-dashboard' },
         { id: 'requests', label: 'Requests', icon: 'icon-inbox' },
         { id: 'students', label: 'Students', icon: 'icon-users' },
-        { id: 'profile', label: 'Profile', icon: 'icon-user' }
+        { id: 'profile', label: 'Profile', icon: 'icon-user' },
+        { id: 'change-password', label: 'Change Password', icon: 'icon-lock', action: 'redirect', url: 'forgot-password.html' }
     ];
 
     return (
@@ -54,8 +56,12 @@ function Sidebar({ role = 'student', activePage, onNavigate, mobileOpen, onClose
                                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/50 hover:text-indigo-600 dark:hover:text-indigo-300'
                             }`}
                             onClick={() => {
-                                onNavigate(item.id);
-                                if(mobileOpen) onClose();
+                                if (item.action === 'redirect' && item.url) {
+                                    window.location.href = item.url;
+                                } else {
+                                    onNavigate(item.id);
+                                    if(mobileOpen) onClose();
+                                }
                             }}
                         >
                             <div className={`${item.icon} text-lg ${activePage === item.id ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-300'} transition-colors`}></div>

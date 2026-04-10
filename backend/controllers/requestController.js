@@ -81,7 +81,14 @@ async function createRequest(req, res) {
       professor = { id: facultyId, name: facultyName, email: "", dept: "Faculty", role: "Faculty" };
     }
 
-    console.log("Found student:", student, "Found professor:", professor);
+    console.log("[CREATE_REQ] Found student object:", {
+      id: student?.id,
+      name: student?.name,
+      registration_number: student?.registration_number,
+      dept: student?.dept,
+      user_id: student?.user_id
+    });
+    console.log("[CREATE_REQ] Found professor:", { id: professor?.id, name: professor?.name });
 
     if (!student) {
       return res.status(404).json({
@@ -117,13 +124,31 @@ async function createRequest(req, res) {
       createdAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
     };
 
+    console.log("[CREATE_REQ] Request object before DB save:", {
+      id: newRequest.id,
+      studentName: newRequest.studentName,
+      registration_number: newRequest.registration_number,
+      student_id: student.id
+    });
+
+    // Try to save to database first
+    const dbRequest = await requestService.createTCRequest({
+      id: newRequest.id,
+      student_id: student.id,
+      request_type: newRequest.type,
+      reason: newRequest.reason,
+      faculty_id: newRequest.facultyId,
+      status: 'pending'
+    });
+
+    // Also save to in-memory for backwards compatibility
     requestService.addRequest(newRequest);
 
-    console.log("Request created successfully:", newRequest);
+    console.log("[CREATE_REQ] Request created successfully. DB save:", dbRequest ? "SUCCESS" : "FAILED", "DB Request data:", dbRequest);
     return res.status(201).json({
       success: true,
       status: 201,
-      data: newRequest,
+      data: dbRequest || newRequest,
       message: "Request created successfully",
     });
   } catch (error) {
@@ -141,6 +166,8 @@ async function updateRequestStatus(req, res) {
   try {
     const { id } = req.params;
     const { status, remarks } = req.body || {};
+
+    console.log("[UPDATE_STATUS] Received request:", { id, status, remarks });
 
     // Validation
     if (!id) {
@@ -160,6 +187,7 @@ async function updateRequestStatus(req, res) {
     }
 
     if (!config.validRequestStatuses.has(status)) {
+      console.error("[UPDATE_STATUS] Invalid status:", { status, validStatuses: Array.from(config.validRequestStatuses) });
       return res.status(400).json({
         success: false,
         status: 400,
@@ -168,9 +196,11 @@ async function updateRequestStatus(req, res) {
       });
     }
 
+    console.log("[UPDATE_STATUS] Updating request status to:", status);
     const updated = await requestService.updateRequestStatus(id, status, remarks);
 
     if (!updated) {
+      console.error("[UPDATE_STATUS] Request not found or update failed:", id);
       return res.status(404).json({
         success: false,
         status: 404,
@@ -179,6 +209,7 @@ async function updateRequestStatus(req, res) {
       });
     }
 
+    console.log("[UPDATE_STATUS] Successfully updated request:", { id, newStatus: updated.status || updated.status });
     return res.status(200).json({
       success: true,
       status: 200,

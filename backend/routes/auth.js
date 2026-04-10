@@ -11,6 +11,7 @@ router.post("/signup", authController.signup);
 router.post("/logout", authController.logout);
 router.post("/forgot-password", authController.forgotPassword);
 router.post("/reset-password", authController.resetPassword);
+router.post("/change-password", authController.changePassword);
 
 // Protected routes
 router.get("/me", authMiddleware, authController.getCurrentUser);

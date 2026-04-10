@@ -186,6 +186,7 @@ module.exports = {
   getRequestByIdService,
   addRequest,
   updateRequestStatusService,
+  createTCRequest,
   // Legacy exports
   getAllRequests: getAllRequestsService,
   getRequestById: getRequestByIdService,

@@ -58,9 +58,13 @@ function FacultyApp() {
       console.log(`Faculty ${currentUser.id} (${currentUser.name}) loading requests...`);
       const reqs = await getRequests("faculty", currentUser.id);
       console.log(`Loaded ${reqs.length} requests for faculty:`, reqs);
-      reqs.sort((a, b) =>
-        a.status === "Pending" ? -1 : 1
-      );
+      reqs.sort((a, b) => {
+        const statusA = (a.status || '').toLowerCase();
+        const statusB = (b.status || '').toLowerCase();
+        if (statusA === 'pending') return -1;
+        if (statusB === 'pending') return 1;
+        return 0;
+      });
       setPendingRequests(reqs);
     } catch (error) {
       console.error("Failed to load requests", error);
@@ -168,7 +172,7 @@ function FacultyApp() {
                 <h3 className="font-bold text-slate-900 dark:text-white mb-3">Student Information</h3>
                 <div className="space-y-2">
                   <p className="text-slate-700 dark:text-slate-300"><span className="font-semibold">Name:</span> {selectedRequest.studentName}</p>
-                  <p className="text-slate-700 dark:text-slate-300"><span className="font-semibold">Roll Number:</span> {selectedRequest.registration_number || selectedRequest.studentId}</p>
+                  <p className="text-slate-700 dark:text-slate-300"><span className="font-semibold">Roll Number:</span> {selectedRequest.registration_number || 'N/A'}</p>
                   <p className="text-slate-700 dark:text-slate-300"><span className="font-semibold">Department:</span> {selectedRequest.dept}</p>
                   <p className="text-slate-700 dark:text-slate-300"><span className="font-semibold">Request Date:</span> {selectedRequest.createdAt}</p>
                 </div>
@@ -216,7 +220,7 @@ function FacultyApp() {
             </div>
 
             {/* Action Buttons */}
-            {selectedRequest.status === "Pending" && (
+            {(selectedRequest.status === "Pending" || selectedRequest.status === "PENDING" || selectedRequest.status === "pending") && (
               <div className="flex gap-4 mt-6">
 
                 <button
@@ -265,13 +269,19 @@ function FacultyApp() {
               </div>
               <div className="card p-4 text-center">
                 <div className="text-2xl font-bold text-amber-600">
-                  {pendingRequests.filter(r => r.status === 'Pending').length}
+                  {pendingRequests.filter(r => {
+                    const status = (r.status || '').toLowerCase();
+                    return status === 'pending';
+                  }).length}
                 </div>
                 <div className="text-sm text-gray-600">Pending</div>
               </div>
               <div className="card p-4 text-center">
                 <div className="text-2xl font-bold text-green-600">
-                  {pendingRequests.filter(r => r.status === 'Approved').length}
+                  {pendingRequests.filter(r => {
+                    const status = (r.status || '').toLowerCase();
+                    return status === 'approved';
+                  }).length}
                 </div>
                 <div className="text-sm text-gray-600">Approved</div>
               </div>
@@ -287,11 +297,17 @@ function FacultyApp() {
                 Pending Approval Requests
               </h2>
 
-              {pendingRequests.filter(r => r.status === 'Pending').length === 0 ? (
+              {pendingRequests.filter(r => {
+                const status = (r.status || '').toLowerCase();
+                return status === 'pending';
+              }).length === 0 ? (
                 <p className="text-gray-500">No pending requests</p>
               ) : (
 
-                pendingRequests.filter(r => r.status === 'Pending').map(req => (
+                pendingRequests.filter(r => {
+                  const status = (r.status || '').toLowerCase();
+                  return status === 'pending';
+                }).map(req => (
 
                   <div
                     key={req.id}
@@ -381,15 +397,15 @@ function FacultyApp() {
                     </div>
                     <div className="text-right">
                       <span className={`inline-block px-4 py-2 rounded-full text-sm font-bold uppercase ${
-                        req.status === 'Approved' ? 'bg-green-100 text-green-700' :
-                        req.status === 'Rejected' ? 'bg-red-100 text-red-700' :
+                        (req.status || '').toLowerCase() === 'approved' ? 'bg-green-100 text-green-700' :
+                        (req.status || '').toLowerCase() === 'rejected' ? 'bg-red-100 text-red-700' :
                         'bg-yellow-100 text-yellow-700'
                       }`}>
                         {req.status}
                       </span>
 
                       <div className="flex gap-2 mt-4">
-                        {req.status === 'Pending' && (
+                        {(req.status || '').toLowerCase() === 'pending' && (
                           <>
                             <button
                               onClick={async () => {

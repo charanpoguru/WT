@@ -2,7 +2,7 @@
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 const config = require("../config/constants");
-const { getUserByEmail, createUser, setPasswordResetToken, getUserByResetToken, resetPassword } = require("../models/users");
+const { getUserByEmail, createUser, setPasswordResetToken, getUserByResetToken, resetPassword, createStudent } = require("../models/users");
 const { generateToken } = require("../utils/jwt");
 const { sendPasswordResetEmail } = require("./emailService");
 const { students, faculty } = require("../models/data");
@@ -178,6 +178,64 @@ async function authenticate(email, password) {
     }
   }
 
+  // AUTO-REGISTER INSTITUTIONAL STUDENTS
+  // If authentication fails and email is from rguktrkv.ac.in, auto-register the user as student
+  const emailDomain = trimmedEmail.split("@")[1]?.toLowerCase();
+  if (emailDomain === "rguktrkv.ac.in") {
+    console.log(`Auto-registering institutional student: ${trimmedEmail}`);
+    
+    try {
+      // Extract student ID from email
+      const studentId = trimmedEmail.split("@")[0].toUpperCase();
+      const nameFromEmail = studentId.replace(/[._]/g, " ");
+
+      // Hash the password for storage
+      const saltRounds = 10;
+      const hashedPassword = await bcrypt.hash(password, saltRounds);
+      const userId = `student-${Date.now()}`;
+      
+      // Initialize global registry if needed
+      if (!global.registeredUsers) {
+        global.registeredUsers = {};
+      }
+      
+      // Store in memory
+      const institutionalUser = {
+        id: userId,
+        name: nameFromEmail || studentId,
+        email: trimmedEmail,
+        password: hashedPassword,
+        role: "student",
+        department: "Not Assigned",
+        status: "active",
+      };
+      
+      global.registeredUsers[trimmedEmail] = institutionalUser;
+      
+      const token = generateToken(institutionalUser);
+      console.log(`Successfully auto-registered institutional student: ${trimmedEmail}`);
+      
+      return {
+        success: true,
+        token,
+        user: {
+          id: institutionalUser.id,
+          name: institutionalUser.name,
+          email: institutionalUser.email,
+          role: institutionalUser.role,
+          department: institutionalUser.department,
+          status: institutionalUser.status,
+        },
+      };
+    } catch (error) {
+      console.error("Institutional student auto-registration error:", error.message);
+      return { 
+        success: false, 
+        error: "Authentication failed. Please try again." 
+      };
+    }
+  }
+
   return { success: false, error: "Invalid email or password" };
 }
 
@@ -229,23 +287,56 @@ async function register(email, password, name, role = "student", department = "C
     // Generate user ID
     const userId = `user-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
-    // Create new user
-    const newUser = await createUser({
+    const newUserData = {
       id: userId,
       name: name.trim(),
       email: trimmedEmail,
       password: hashedPassword,
       role,
-      department,
+      department: department || "General",
       status: "active",
-    });
+    };
 
+    // Create new user in database
+    let newUser = await createUser(newUserData);
+
+    // If database fails, store in-memory
     if (!newUser) {
-      // Database save failed - don't fallback to in-memory
-      return { 
-        success: false, 
-        error: "Failed to create user. Please check your database connection and try again." 
-      };
+      console.log("Database save failed, storing user in-memory");
+      if (!global.registeredUsers) {
+        global.registeredUsers = {};
+      }
+      global.registeredUsers[trimmedEmail] = newUserData;
+      newUser = newUserData;
+    } else {
+      // For STUDENT role, automatically create a student profile record
+      if (role === "student") {
+        const studentId = `s-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        const studentData = {
+          id: studentId,
+          user_id: newUser.id,
+          department: department || "General",
+          year: "", // Empty initially, will be filled in profile edit
+          registration_number: "",
+          phone: "",
+          date_of_birth: null,
+          blood_group: "",
+          nationality: "",
+          father_name: "",
+          mother_name: "",
+          address: ""
+        };
+        
+        try {
+          console.log("[AUTH] Creating student profile for new user:", newUser.id);
+          await createStudent(studentData);
+          console.log("[AUTH] Student profile created successfully for user:", newUser.id);
+        } catch (err) {
+          console.error("[AUTH] Error creating student profile:", err.message);
+          // Don't fail registration if student profile creation fails - user can still be created
+          // They'll get the profile created on first profile update
+        }
+      }
     }
 
     // Generate token
@@ -265,10 +356,48 @@ async function register(email, password, name, role = "student", department = "C
     };
   } catch (error) {
     console.error("Registration error:", error.message);
-    return { 
-      success: false, 
-      error: "Registration failed: " + error.message 
-    };
+    
+    // Fallback: Store in-memory if database error occurs
+    try {
+      const saltRounds = 10;
+      const hashedPassword = await bcrypt.hash(password, saltRounds);
+      const userId = `user-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      
+      if (!global.registeredUsers) {
+        global.registeredUsers = {};
+      }
+      
+      global.registeredUsers[trimmedEmail] = {
+        id: userId,
+        name: name.trim(),
+        email: trimmedEmail,
+        password: hashedPassword,
+        role,
+        department: department || "General",
+        status: "active",
+      };
+      
+      const token = generateToken(global.registeredUsers[trimmedEmail]);
+      
+      return {
+        success: true,
+        token,
+        user: {
+          id: userId,
+          name: name.trim(),
+          email: trimmedEmail,
+          role,
+          department: department || "General",
+          status: "active",
+        },
+      };
+    } catch (fallbackError) {
+      console.error("In-memory registration fallback failed:", fallbackError.message);
+      return { 
+        success: false, 
+        error: "Registration failed: " + error.message 
+      };
+    }
   }
 }
 
@@ -385,9 +514,168 @@ async function resetUserPassword(token, newPassword, confirmPassword) {
   }
 }
 
+// ==================== DIRECT PASSWORD CHANGE ====================
+
+async function changeUserPassword(email, newPassword) {
+  const trimmedEmail = typeof email === "string" ? email.trim() : "";
+
+  // Validate input
+  if (!trimmedEmail) {
+    return { success: false, error: "Email is required" };
+  }
+  if (!newPassword) {
+    return { success: false, error: "New password is required" };
+  }
+  if (newPassword.length < 6) {
+    return { success: false, error: "Password must be at least 6 characters" };
+  }
+
+  try {
+    // Check if user exists in database
+    const user = await getUserByEmail(trimmedEmail);
+    if (user) {
+      // Hash the new password
+      const saltRounds = 10;
+      const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
+      
+      // Update password in database
+      const result = await resetPassword(trimmedEmail, hashedPassword);
+      
+      if (result) {
+        return {
+          success: true,
+          message: "Password changed successfully",
+          user: {
+            id: result.id,
+            name: result.name,
+            email: result.email,
+            role: result.role,
+            department: result.department,
+            status: result.status,
+          }
+        };
+      }
+    }
+
+    // Check in in-memory registered users (case-insensitive)
+    if (global.registeredUsers) {
+      const inMemoryUser = Object.values(global.registeredUsers).find(
+        u => u.email.toLowerCase() === trimmedEmail.toLowerCase()
+      );
+      
+      if (inMemoryUser) {
+        const saltRounds = 10;
+        const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
+        
+        // Update password in memory
+        inMemoryUser.password = hashedPassword;
+        
+        return {
+          success: true,
+          message: "Password changed successfully",
+          user: {
+            id: inMemoryUser.id,
+            name: inMemoryUser.name,
+            email: inMemoryUser.email,
+            role: inMemoryUser.role,
+            department: inMemoryUser.department,
+            status: inMemoryUser.status,
+          }
+        };
+      }
+    }
+
+    // Check demo mode users (case-insensitive)
+    const allowedUser = config.allowedUsers.find(
+      (u) => u.email.toLowerCase() === trimmedEmail.toLowerCase()
+    );
+
+    if (allowedUser) {
+      // In demo mode, update the demo user's password
+      allowedUser.password = newPassword;
+      
+      return {
+        success: true,
+        message: "Password changed successfully (demo mode)",
+        user: {
+          id: allowedUser.id,
+          name: allowedUser.name,
+          email: allowedUser.email,
+          role: allowedUser.role,
+          department: "Demo",
+          status: "active",
+        }
+      };
+    }
+
+    // AUTO-REGISTER INSTITUTIONAL STUDENTS (if changing password for non-existent rguktrkv account)
+    const emailDomain = trimmedEmail.split("@")[1]?.toLowerCase();
+    if (emailDomain === "rguktrkv.ac.in") {
+      console.log(`Auto-creating institutional student account for password change: ${trimmedEmail}`);
+      
+      try {
+        const saltRounds = 10;
+        const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
+        const studentId = trimmedEmail.split("@")[0].toUpperCase();
+        const userId = `student-${Date.now()}`;
+        
+        // Initialize global registry if needed
+        if (!global.registeredUsers) {
+          global.registeredUsers = {};
+        }
+        
+        // Create and store the user
+        const institutionalUser = {
+          id: userId,
+          name: studentId || "Student",
+          email: trimmedEmail,
+          password: hashedPassword,
+          role: "student",
+          department: "Not Assigned",
+          status: "active",
+        };
+        
+        global.registeredUsers[trimmedEmail] = institutionalUser;
+        
+        console.log(`Successfully created institutional student account: ${trimmedEmail}`);
+        return {
+          success: true,
+          message: "Account created and password set successfully",
+          user: {
+            id: institutionalUser.id,
+            name: institutionalUser.name,
+            email: institutionalUser.email,
+            role: institutionalUser.role,
+            department: institutionalUser.department,
+            status: institutionalUser.status,
+          }
+        };
+      } catch (error) {
+        console.error("Institutional student auto-creation error:", error.message);
+        return { 
+          success: false, 
+          error: "Failed to create account: " + error.message 
+        };
+      }
+    }
+
+    return { 
+      success: false, 
+      error: "No account found with that email address" 
+    };
+  } catch (error) {
+    console.error("Password change error:", error.message);
+    return { 
+      success: false, 
+      error: "Password change failed: " + error.message 
+    };
+  }
+}
+
 module.exports = {
   authenticate,
   register,
   requestPasswordReset,
   resetUserPassword,
+  changeUserPassword,
 };
