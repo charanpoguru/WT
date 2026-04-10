@@ -1217,20 +1217,56 @@ function StudentApp() {
                                             <input type="email" value={profileData.email} onChange={(e) => setProfileData({...profileData, email: e.target.value})} className="w-full input-field" required />
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Date of Birth</label>
-                                            <input type="date" value={profileData.dateOfBirth} onChange={(e) => setProfileData({...profileData, dateOfBirth: e.target.value})} className="w-full input-field" />
+                                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Date of Birth (up to today only)</label>
+                                            <input 
+                                                type="date" 
+                                                value={profileData.dateOfBirth} 
+                                                onChange={(e) => {
+                                                    const selectedDate = new Date(e.target.value);
+                                                    const today = new Date();
+                                                    if (selectedDate <= today) {
+                                                        setProfileData({...profileData, dateOfBirth: e.target.value});
+                                                    }
+                                                }} 
+                                                max={new Date().toISOString().split('T')[0]}
+                                                className="w-full input-field" 
+                                            />
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Phone</label>
-                                            <input type="tel" value={profileData.phone} onChange={(e) => setProfileData({...profileData, phone: e.target.value})} className="w-full input-field" />
+                                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Phone (10 digits only)</label>
+                                            <input 
+                                                type="tel" 
+                                                value={profileData.phone} 
+                                                onChange={(e) => {
+                                                    const digits = e.target.value.replace(/\D/g, '');
+                                                    if (digits.length <= 10) {
+                                                        setProfileData({...profileData, phone: digits});
+                                                    }
+                                                }} 
+                                                placeholder="Enter 10-digit number"
+                                                maxLength="10"
+                                                className="w-full input-field" 
+                                            />
+                                            {profileData.phone && profileData.phone.length !== 10 && (
+                                                <p className="text-xs text-red-500 mt-1">Phone must be exactly 10 digits</p>
+                                            )}
                                         </div>
                                         <div>
                                             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Blood Group</label>
                                             <input type="text" value={profileData.bloodGroup} onChange={(e) => setProfileData({...profileData, bloodGroup: e.target.value})} className="w-full input-field" />
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Nationality</label>
-                                            <input type="text" value={profileData.nationality} onChange={(e) => setProfileData({...profileData, nationality: e.target.value})} className="w-full input-field" />
+                                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Nationality (letters and spaces only)</label>
+                                            <input 
+                                                type="text" 
+                                                value={profileData.nationality} 
+                                                onChange={(e) => {
+                                                    const text = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                                                    setProfileData({...profileData, nationality: text});
+                                                }} 
+                                                placeholder="Enter nationality"
+                                                className="w-full input-field" 
+                                            />
                                         </div>
                                     </div>
                                 </div>
@@ -1240,12 +1276,31 @@ function StudentApp() {
                                     <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Academic Information</h3>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div>
-                                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Roll Number</label>
-                                            <input type="text" value={profileData.rollNumber} onChange={(e) => setProfileData({...profileData, rollNumber: e.target.value})} className="w-full input-field" required />
+                                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Roll Number (alphanumeric only)</label>
+                                            <input 
+                                                type="text" 
+                                                value={profileData.rollNumber} 
+                                                onChange={(e) => {
+                                                    const text = e.target.value.replace(/[^a-zA-Z0-9]/g, '');
+                                                    setProfileData({...profileData, rollNumber: text});
+                                                }} 
+                                                placeholder="Enter roll number"
+                                                className="w-full input-field" 
+                                                required 
+                                            />
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Department</label>
-                                            <input type="text" value={profileData.department} onChange={(e) => setProfileData({...profileData, department: e.target.value})} className="w-full input-field" />
+                                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Department (letters and spaces only)</label>
+                                            <input 
+                                                type="text" 
+                                                value={profileData.department} 
+                                                onChange={(e) => {
+                                                    const text = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                                                    setProfileData({...profileData, department: text});
+                                                }} 
+                                                placeholder="Enter department"
+                                                className="w-full input-field" 
+                                            />
                                         </div>
                                         <div>
                                             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Year</label>
@@ -1265,12 +1320,30 @@ function StudentApp() {
                                     <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Family Information</h3>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div>
-                                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Father Name</label>
-                                            <input type="text" value={profileData.fatherName} onChange={(e) => setProfileData({...profileData, fatherName: e.target.value})} className="w-full input-field" />
+                                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Father Name (letters and spaces only)</label>
+                                            <input 
+                                                type="text" 
+                                                value={profileData.fatherName} 
+                                                onChange={(e) => {
+                                                    const text = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                                                    setProfileData({...profileData, fatherName: text});
+                                                }} 
+                                                placeholder="Enter father's name"
+                                                className="w-full input-field" 
+                                            />
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Mother Name</label>
-                                            <input type="text" value={profileData.motherName} onChange={(e) => setProfileData({...profileData, motherName: e.target.value})} className="w-full input-field" />
+                                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Mother Name (letters and spaces only)</label>
+                                            <input 
+                                                type="text" 
+                                                value={profileData.motherName} 
+                                                onChange={(e) => {
+                                                    const text = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                                                    setProfileData({...profileData, motherName: text});
+                                                }} 
+                                                placeholder="Enter mother's name"
+                                                className="w-full input-field" 
+                                            />
                                         </div>
                                     </div>
                                 </div>
